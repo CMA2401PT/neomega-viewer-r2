@@ -1,5 +1,5 @@
 import { createRenderer, ObjectRegistry, WorldSession, type Camera, type DataSource, type WorldSink } from "neomega-r2-core";
-import { createStartup, createView, element, type ViewSettings } from "neomega-r2-frontend/ui";
+import { createStartup, createView, element, frontendConfig, type ViewSettings } from "neomega-r2-frontend/ui";
 
 interface Dimension {
   id: string;
@@ -50,12 +50,7 @@ async function start() {
   const world: ExportedWorld = JSON.parse(element("r2-world").textContent);
   if (world.version !== 1 || !world.dimensions.length) throw Error("无法识别导出的世界数据");
   const resources: Record<string, string> = JSON.parse(element("r2-resources").textContent);
-  const settings: ViewSettings = {
-    tier: "basic", stillAccumulation: false, nearRadius: 1, farRadius: 32,
-    speed: 32, resolution: "1", photoScale: 1, photoSupersample: 1,
-    exportScale: 1, exportSupersample: 1, fog: true, time: 10, timeFlow: false,
-    ...world.settings,
-  };
+  const settings = frontendConfig("snapshot", false).restore(world.settings);
   document.title = world.name + " · R2 建筑预览";
   const renderer = await createRenderer({
     tier: settings.tier,
@@ -70,7 +65,7 @@ async function start() {
   near.disabled = true;
   near.title = "建筑快照只包含静态方块";
   const view = createView({
-    renderer, camera, settings, startup, scene: () => ({ name: world.name, ocean: world.ocean }),
+    renderer, camera, settings, startup, configProfile: "snapshot", scene: () => ({ name: world.name, ocean: world.ocean }),
     onStats: ({ stats, median }) => {
       if (status.checkVisibility()) status.textContent = `${stats.sections} 个子区块 · ${stats.loaded}/${stats.wanted} 个 r2region · GPU ${median?.toFixed(2) ?? "…"} ms`;
     },

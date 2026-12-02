@@ -14,7 +14,7 @@ import {
   element,
   materialControls,
   mountLayout,
-  type ViewSettings,
+  frontendConfig,
   type ViewStats,
 } from "/r2/r2-frontend.js";
 import { exportSnapshot } from "./export.js";
@@ -28,27 +28,9 @@ const startup = createStartup();
 
 try {
   const camera = { position: [0, 80, 0], yaw: -0.7, pitch: -0.32 };
-  const savedSettings = { ...JSON.parse(localStorage.getItem("neomega-r2-settings") || "{}") };
-  // 清除旧版的样本上限和阴影开关。
-  for (const key of ["stillSamples", "photoSamples", "shadows", "texturePath"]) delete savedSettings[key];
-  const settings: ViewSettings & { textureSize: number } = {
-    nearRadius: 2,
-    farRadius: 32,
-    resolution: "1",
-    speed: 32,
-    tier: "shading",
-    time: 10,
-    timeFlow: true,
-    fog: true,
-    stillAccumulation: false,
-    photoScale: 1,
-    photoSupersample: 1,
-    exportScale: 1,
-    exportSupersample: 1,
-    textureSize: 128,
-    ...savedSettings,
-  };
-  if (!["voxel", "basic", "shading"].includes(settings.tier)) settings.tier = "shading";
+  let savedSettings: unknown;
+  try { savedSettings = JSON.parse(localStorage.getItem("neomega-r2-settings") ?? "{}"); } catch {}
+  const settings = frontendConfig().restore(savedSettings);
   let renderer: Renderer;
   let activeTextures: TextureSet | undefined;
   let exporting: AbortController | null = null;
@@ -163,6 +145,7 @@ try {
     settings,
     startup,
     scene: () => ({ name: world.name, ocean: world.scene?.ocean, connection: world.connection }),
+    setTextureSize: limit => materials.resize(limit),
     onSettings: () => localStorage.setItem("neomega-r2-settings", JSON.stringify(settings)),
     onStats: updateViewerStatus,
   });
